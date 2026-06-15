@@ -1,0 +1,168 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Ourshome Quotation Calculator Pro</title>
+<style>
+body{font-family:Arial;background:#f4f6fb;margin:0;padding:20px}
+.container{max-width:1400px;margin:auto;background:#fff;padding:20px;border-radius:12px}
+h1{text-align:center}
+table{width:100%;border-collapse:collapse}
+th,td{border:1px solid #ddd;padding:8px;text-align:center}
+th{background:#0b66ff;color:#fff}
+input,select{width:100%;padding:6px;box-sizing:border-box}
+button{padding:10px 14px;margin:5px;border:none;border-radius:6px;background:#0b66ff;color:#fff;cursor:pointer}
+.summary{margin-top:20px;background:#eef5ff;padding:15px;border-radius:10px}
+@media print{
+button{display:none}
+}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>OURSHOME uPVC QUOTATION CALCULATOR</h1>
+
+Customer Name: <input id="cust"><br><br>
+
+<table>
+<thead>
+<tr>
+<th>Series</th><th>Type</th><th>Frame</th><th>Sash</th><th>Cover</th>
+<th>Width(ft)</th><th>Height(ft)</th><th>Qty</th>
+<th>Rate/Kg</th><th>Glass ₹/sqft</th><th>Remove</th>
+</tr>
+</thead>
+<tbody id="body"></tbody>
+</table>
+
+<button onclick="addRow()">Add Window</button>
+<button onclick="calculate()">Calculate</button>
+<button onclick="window.print()">Print / Save PDF</button>
+
+<div id="result" class="summary">No calculation yet.</div>
+</div>
+
+<script>
+function fw(series,v){
+if(series=="eco"){
+if(v=="2T") return 0.932;
+if(v=="2.5T") return 1.18;
+return 1.38;
+}
+if(v=="2T") return 1.10;
+if(v=="2.5T") return 1.28;
+return 1.60;
+}
+
+function sw(series,v){
+if(series=="eco"){
+if(v=="55") return 0.840;
+if(v=="66") return 0.925;
+return 1.220;
+}
+if(v=="57") return 0.847;
+if(v=="66") return 0.992;
+return 1.230;
+}
+
+function addRow(){
+let tr=document.createElement("tr");
+tr.innerHTML=`
+<td><select class="series" onchange="update(this)"><option value="eco">Eco</option><option value="pyramid">Pyramid</option></select></td>
+<td><select class="type"><option value="2track">2 Track</option><option value="3track">3 Track</option></select></td>
+<td><select class="frame"><option value="2T">2T</option><option value="2.5T">2.5T</option><option value="3T">3T</option></select></td>
+<td><select class="sash"></select></td>
+<td><select class="cover"></select></td>
+<td><input type="number" class="w" value="4"></td>
+<td><input type="number" class="h" value="4"></td>
+<td><input type="number" class="qty" value="1"></td>
+<td><input type="number" class="rate" value="130"></td>
+<td><input type="number" class="glass" value="50"></td>
+<td><button onclick="this.closest('tr').remove()">X</button></td>`;
+document.getElementById("body").appendChild(tr);
+update(tr.querySelector(".series"));
+}
+
+function update(el){
+let row=el.closest("tr");
+let s=row.querySelector(".series").value;
+let sash=row.querySelector(".sash");
+let cover=row.querySelector(".cover");
+
+if(s=="eco"){
+sash.innerHTML='<option value="55">55mm</option><option value="66">66mm</option><option value="80">80mm Door</option>';
+cover.innerHTML='<option value="0.190">0.190</option>';
+}else{
+sash.innerHTML='<option value="57">57mm</option><option value="66">66mm</option><option value="86">86mm Door</option>';
+cover.innerHTML='<option value="0.240">0.240</option><option value="0.260">0.260</option><option value="0.280">0.280</option>';
+}
+}
+
+function calculate(){
+let grand=0,totalKg=0,totalGlass=0;
+let html='<h2>Quotation Details</h2><table><tr><th>#</th><th>Size</th><th>Qty</th><th>uPVC Kg</th><th>uPVC Cost</th><th>Glass Area</th><th>Glass Cost</th><th>Total</th></tr>';
+
+document.querySelectorAll("#body tr").forEach((r,i)=>{
+let series=r.querySelector(".series").value;
+let type=r.querySelector(".type").value;
+let frame=fw(series,r.querySelector(".frame").value);
+let sash=sw(series,r.querySelector(".sash").value);
+let cover=parseFloat(r.querySelector(".cover").value);
+let bead=(series=="eco")?0.240:0.275;
+
+let w=parseFloat(r.querySelector(".w").value);
+let h=parseFloat(r.querySelector(".h").value);
+let qty=parseFloat(r.querySelector(".qty").value);
+let rate=parseFloat(r.querySelector(".rate").value);
+let glassRate=parseFloat(r.querySelector(".glass").value);
+
+let frameFt=2*(w+h);
+let sashFt=0,coverFt=0;
+
+if(type=="2track"){
+let panel=w/2;
+sashFt=2*(2*(panel+h));
+coverFt=2*h;
+}else{
+let panel=w/3;
+sashFt=3*(2*(panel+h));
+coverFt=4*h;
+}
+
+let kg=(frameFt*0.3048*frame)+(sashFt*0.3048*sash)+(coverFt*0.3048*cover)+(sashFt*0.3048*bead);
+kg*=qty;
+
+let glassArea=w*h*qty;
+let upvcCost=kg*rate;
+let glassCost=glassArea*glassRate;
+let total=upvcCost+glassCost;
+
+totalKg+=kg;
+totalGlass+=glassArea;
+grand+=total;
+
+html+=`<tr>
+<td>${i+1}</td>
+<td>${w} x ${h}</td>
+<td>${qty}</td>
+<td>${kg.toFixed(2)}</td>
+<td>₹${upvcCost.toFixed(0)}</td>
+<td>${glassArea.toFixed(2)}</td>
+<td>₹${glassCost.toFixed(0)}</td>
+<td>₹${total.toFixed(0)}</td>
+</tr>`;
+});
+
+html+='</table>';
+html+=`<h3>Total uPVC Weight: ${totalKg.toFixed(2)} Kg</h3>`;
+html+=`<h3>Total Glass Area: ${totalGlass.toFixed(2)} SqFt</h3>`;
+html+=`<h2>Grand Total: ₹${grand.toFixed(0)}</h2>`;
+
+document.getElementById("result").innerHTML=html;
+}
+
+addRow();
+</script>
+</body>
+</html>
